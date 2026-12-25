@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuMind RAG — Document Intelligence with Citations</title>
+  <meta name="description" content="Grounded RAG Document Chatbot powered by Google Gemini 1.5 Flash, LangGraph, and Qdrant Vector Engine with page-level citations.">
+  
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <div id="app" class="app-layout">
+    
+    <!-- ── TOP HEADER ─────────────────────────────────────────────────── -->
+    <header id="main-header" class="header">
+      <div class="header-brand">
+        <div class="brand-icon-wrapper">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">DocuMind <span class="gradient-text">RAG</span></div>
+          <div class="brand-tagline">Grounded PDF Intelligence with Page Citations</div>
+        </div>
+      </div>
+
+      <div class="header-status-group">
+        <!-- Backend API Status -->
+        <div id="status-backend-pill" class="status-pill status-loading">
+          <span class="status-dot"></span>
+          <span id="status-backend-text">Checking API...</span>
+        </div>
+
+        <!-- LLM Provider Pill -->
+        <div id="status-llm-pill" class="status-pill provider-pill">
+          <span class="provider-icon">⚡</span>
+          <span id="status-llm-text">Detecting LLM...</span>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="header-actions">
+          <button id="btn-open-settings" class="btn-icon" title="API Key Settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── MAIN CONTENT WORKSPACE ────────────────────────────────────── -->
+    <main class="main-container">
+      
+      <!-- ── SIDEBAR: DOCUMENTS & CONTROLS ───────────────────────────── -->
+      <aside id="documents-sidebar" class="sidebar-panel">
+        
+        <!-- Upload Section -->
+        <section class="panel-section upload-section">
+          <div class="section-title-row">
+            <h2 class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Upload PDF
+            </h2>
+          </div>
+
+          <!-- Dropzone -->
+          <div id="dropzone" class="dropzone">
+            <input type="file" id="file-input" accept=".pdf" class="file-input-hidden" />
+            <div class="dropzone-content">
+              <div class="dropzone-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <polyline points="9 15 12 12 15 15"></polyline>
+                </svg>
+              </div>
+              <div class="dropzone-title">Drag & drop your PDF</div>
+              <div class="dropzone-hint">or <span class="dropzone-browse">browse file</span> from computer</div>
+              <div class="dropzone-limit">Supports standard PDF documents</div>
+            </div>
+
+            <!-- Uploading indicator inside dropzone -->
+            <div id="dropzone-progress" class="dropzone-progress-overlay hidden">
+              <div class="spinner"></div>
+              <div id="upload-status-text" class="progress-status-text">Parsing & Chunking PDF...</div>
+              <div class="progress-bar-track">
+                <div id="upload-progress-fill" class="progress-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Document Library -->
+        <section class="panel-section files-section">
+          <div class="section-title-row">
+            <h2 class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              Indexed Documents
+            </h2>
+            <div class="section-actions">
+              <span id="doc-count-badge" class="badge">0</span>
+              <button id="btn-refresh-files" class="btn-micro" title="Refresh files list">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 4v6h-6"></path>
+                  <path d="M1 20v-6h6"></path>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="file-list-container" class="file-list-scroll">
+            <!-- Dynamic Document Cards injected here -->
+            <div id="file-list-empty" class="file-list-empty">
+              <div class="empty-icon">📂</div>
+              <div class="empty-text">No documents indexed yet</div>
+              <div class="empty-sub">Upload a PDF above to enable retrieval and questions</div>
+            </div>
+          </div>
+
+          <div class="library-footer">
+            <button id="btn-clear-all-docs" class="btn-text-danger" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear All Documents
+            </button>
+          </div>
+        </section>
+
+        <!-- System Architecture Card -->
+        <section class="system-meta-card">
+          <div class="meta-row">
+            <span class="meta-label">Vector Store</span>
+            <span class="meta-val" id="meta-storage">Qdrant (In-Memory)</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Embeddings</span>
+            <span class="meta-val" id="meta-embeddings">text-embedding-004</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Retrieval K</span>
+            <span class="meta-val" id="meta-topk">Top 4 Chunks</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- ── RIGHT PANEL: CHAT WORKSPACE ────────────────────────────── -->
+      <section id="chat-section" class="chat-panel">
+        
+        <!-- Chat Header Bar -->
+        <div class="chat-subbar">
+          <div class="chat-subbar-left">
+            <span class="chat-topic-title">Document Q&A Session</span>
+            <span id="active-docs-indicator" class="active-docs-pill">0 files in scope</span>
+          </div>
+          <div class="chat-subbar-right">
+            <button id="btn-clear-chat" class="btn-secondary-sm" title="Clear conversation history">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear Chat
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Messages Scrollable Area -->
+        <div id="messages-container" class="messages-container">
+          
+          <!-- Welcome Hero View (hidden once conversation starts) -->
+          <div id="chat-welcome-hero" class="chat-welcome-hero">
+            <div class="hero-badge">
+              <span class="sparkle">✨</span> Grounded Retrieval Engine
+            </div>
+            <h1 class="hero-title">Ask anything from your documents</h1>
+            <p class="hero-subtitle">
+              Answers are strictly grounded in your indexed PDFs with exact page-level citations. No hallucinations, full transparency.
+            </p>
+
+            <div class="hero-suggestions">
+              <div class="suggestion-header">Try a sample query:</div>
+              <div class="chips-grid">
+                <button class="chip-btn" data-query="Summarize the core topics and key findings of the document.">
+                  <span class="chip-icon">📄</span>
+                  <span>Summarize key topics & findings</span>
+                </button>
+                <button class="chip-btn" data-query="What are the main conclusions and takeaways?">
+                  <span class="chip-icon">🎯</span>
+                  <span>Main conclusions & takeaways</span>
+                </button>
+                <button class="chip-btn" data-query="List any specific statistics, figures, or metrics mentioned.">
+                  <span class="chip-icon">📊</span>
+                  <span>Extract statistics & metrics</span>
+                </button>
+                <button class="chip-btn" data-query="What methodology or process is described in the text?">
+                  <span class="chip-icon">⚙️</span>
+                  <span>Explain described methodology</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Chat Message Stream -->
+          <div id="chat-stream" class="chat-stream"></div>
+
+          <!-- Thinking / Streaming Loading Indicator -->
+          <div id="thinking-indicator" class="thinking-row hidden">
+            <div class="avatar assistant-avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+            <div class="thinking-bubble">
+              <div class="thinking-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <span id="thinking-text" class="thinking-text">Searching Qdrant & synthesizing grounded answer...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Warning banner if no keys or no docs -->
+        <div id="chat-banner" class="chat-banner hidden">
+          <span class="banner-icon">⚠️</span>
+          <span id="chat-banner-text" class="banner-text">No documents indexed yet. Upload a PDF from the sidebar to ask questions.</span>
+          <button id="btn-banner-action" class="btn-banner">Configure Keys</button>
+        </div>
+
+        <!-- Chat Input Form -->
+        <div class="chat-input-wrapper">
+          <form id="chat-form" class="chat-input-form">
+            <textarea
+              id="chat-input"
+              class="chat-textarea"
+              placeholder="Ask a question about your indexed documents... (Enter to send, Shift+Enter for newline)"
+              rows="1"
+            ></textarea>
+            
+            <button type="submit" id="btn-send-message" class="btn-send" title="Send question">
+              <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </form>
+          <div class="input-helper-row">
+            <span>Press <kbd>Enter</kbd> to send, <kbd>Shift + Enter</kbd> for newline</span>
+            <span class="grounded-badge">Strict Citation Verification Active</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ── SETTINGS MODAL ───────────────────────────────────────────────── -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon">⚙️</div>
+          <h2 class="modal-title">API Configuration</h2>
+        </div>
+        <button id="btn-close-settings" class="modal-close" title="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-description">
+          Configure your Google Gemini API key to enable vector embeddings and high-fidelity generation. Keys are securely stored in your local <code>.env</code> file.
+        </p>
+
+        <!-- Google API Key -->
+        <div class="form-group">
+          <label for="input-google-key" class="form-label">
+            <span>Google API Key <span class="required">*</span></span>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="form-help-link">
+              Get key from Google AI Studio ↗
+            </a>
+          </label>
+          <div class="input-password-wrap">
+            <input
+              type="password"
+              id="input-google-key"
+              class="form-input"
+              placeholder="AIzaSy..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn-toggle-pwd" data-target="input-google-key" title="Show/hide key">👁️</button>
+          </div>
+          <div class="form-hint">Used for <strong>text-embedding-004</strong> and <strong>Gemini 1.5 Flash</strong></div>
+        </div>
+
+        <!-- Groq API Key -->
+        <div class="form-group">
+          <label for="input-groq-key" class="form-label">
+            <span>Groq API Key <span class="optional">(Optional Fallback)</span></span>
+            <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="form-help-link">
+              Get free Groq key ↗
+            </a>
+          </label>
+          <div class="input-password-wrap">
+            <input
+              type="password"
+              id="input-groq-key"
+              class="form-input"
+              placeholder="gsk_..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn-toggle-pwd" data-target="input-groq-key" title="Show/hide key">👁️</button>
+          </div>
+          <div class="form-hint">Used as a zero-downtime fallback LLM (llama-3.1-8b-instant) if Gemini rate limits hit</div>
+        </div>
+
+        <div id="settings-status-box" class="settings-status-box hidden"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn-secondary">Cancel</button>
+        <button id="btn-save-keys" class="btn-primary">
+          <span id="save-btn-text">Save & Apply Keys</span>
+          <span id="save-btn-spinner" class="spinner-sm hidden"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TOAST NOTIFICATIONS CONTAINER ────────────────────────────────── -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Application Logic -->
+  <script src="/static/app.js"></script>
+</body>
+</html>
